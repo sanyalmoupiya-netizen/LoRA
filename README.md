@@ -10,9 +10,9 @@ How do LoRA rank and scaling affect adaptation quality, trainable parameter coun
 
 ## Repository status
 - [x] Educational LoRA linear-layer implementation
-- [ ] Pretrained GPT-2 full-fine-tuning baseline
-- [ ] Pretrained GPT-2 LoRA experiment
-- [ ] Rank ablations and recorded results
+- [x] GPT-2 full-fine-tuning vs LoRA experiment harness
+- [ ] Execute experiments and verify metrics
+- [ ] Rank ablations (2, 4, 8, 16) and recorded results
 - [ ] Reproduction report
 
 Do not describe this repository as a completed reproduction until the experiments have been run and results recorded.
@@ -27,9 +27,21 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+## Run the pretrained-model comparison
+
+The script fine-tunes the same pretrained GPT-2 checkpoint twice on WikiText-2: once with all parameters trainable and once with PEFT LoRA adapters. It records trainable parameter counts, elapsed training time, peak CUDA memory (when available), evaluation loss and perplexity.
+
+```bash
+python scripts/train_compare.py --model-name gpt2 --limit-samples 1000 --epochs 1 --rank 8
+```
+
+For rank ablations, repeat with `--rank 2`, `--rank 4`, `--rank 8` and `--rank 16`. Use the same seed and dataset limits for comparable runs. The output is written to `outputs/comparison.json`.
+
 ## Implementation
 `src/lora.py` contains a transparent PyTorch implementation of a LoRA-wrapped linear layer:
 `y = Wx + (alpha/r)BAx`. The original weight is frozen; the low-rank matrices A and B are trainable.
+
+`scripts/train_compare.py` uses Hugging Face Transformers and PEFT to compare full fine-tuning with LoRA on a pretrained GPT-2 checkpoint. The separate low-rank layer implementation makes the central mathematics inspectable rather than hiding it behind a library call.
 
 ## Reproduction protocol
 1. Use the same pretrained checkpoint, tokenizer, dataset split, sequence length, optimizer, and seed for both runs.
@@ -39,7 +51,7 @@ pip install -r requirements.txt
 5. Report mean and standard deviation. Include hardware and software versions.
 
 ## Important limitations
-The included layer is an educational reference, not a claim that the original paper's full experimental suite has been reproduced. The pretrained-model training pipeline and measured results are still to be added.
+The harness is a small-scale reproduction exercise, not the original paper's full experimental suite. The included experiments have not yet been executed or validated on hardware. The educational `LoRALinear` class is a reference implementation; the GPT-2 experiment uses the PEFT library's supported adapter injection.
 
 ## Citation
 ```bibtex
