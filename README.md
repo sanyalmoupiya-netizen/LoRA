@@ -168,3 +168,11 @@ The script records trainable/total parameter counts, trainable fraction, wall-cl
   year={2022}
 }
 ```
+
+## Rank-ablation visualizations
+
+![LoRA rank vs evaluation loss](results/rank_vs_loss.svg)
+
+![LoRA rank vs trainable parameters](results/rank_vs_parameters.svg)
+
+![LoRA rank vs peak CUDA memory](results/rank_vs_memory.svg)
