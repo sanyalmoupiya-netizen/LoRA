@@ -1,7 +1,7 @@
-"""Compare full fine-tuning and LoRA on the same pretrained GPT-2 checkpoint.
+"""Compare full fine-tuning and LoRA on pretrained GPT-2.
 
-This is a small-scale experimental harness, not a claim of reproducing every
-setting or result from the original LoRA paper.
+This is a small-scale WikiText-2 adaptation study, not a reproduction of every
+experiment in the original LoRA paper.
 """
 from __future__ import annotations
 
@@ -24,7 +24,8 @@ from transformers import (
 
 
 def prepare_data(tokenizer, block_size: int, limit_samples: int):
-    raw = load_dataset("wikitext", "wikitext-2-raw-v1")
+    # Use the fully-qualified dataset repository ID for current HF Hub tooling.
+    raw = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1")
 
     def tokenize(batch):
         return tokenizer(batch["text"])
@@ -133,13 +134,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-name", default="gpt2")
     parser.add_argument("--output-dir", default="outputs")
+    parser.add_argument("--result-file", default="comparison.json",
+                        help="JSON filename written inside --output-dir")
     parser.add_argument("--block-size", type=int, default=128)
     parser.add_argument("--limit-samples", type=int, default=1000)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--learning-rate", type=float, default=5e-5)
     parser.add_argument("--rank", type=int, default=8)
+    parser.add_argument("--only-lora", action="store_true",
+                        help="Run only LoRA; useful for rank ablations")
     args = parser.parse_args()
+
+    if args.rank <= 0:
+        parser.error("--rank must be a positive integer")
 
     output_root = Path(args.output_dir)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -150,11 +158,15 @@ def main():
     train_data, eval_data = prepare_data(
         tokenizer, args.block_size, args.limit_samples
     )
-    collator = DataCollatorForLanguageModeling(tokenizer, mlm=False)
-    del collator  # Trainer constructs the same collator for each run.
+
+    experiments = (
+        [("lora", True)]
+        if args.only_lora
+        else [("full_finetuning", False), ("lora", True)]
+    )
 
     results = []
-    for name, use_lora in [("full_finetuning", False), ("lora", True)]:
+    for name, use_lora in experiments:
         results.append(run_experiment(
             name=name,
             model_name=args.model_name,
@@ -169,10 +181,11 @@ def main():
             rank=args.rank,
         ))
 
-    result_path = output_root / "comparison.json"
+    result_path = output_root / args.result_file
+    result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(json.dumps(results, indent=2))
-    print(f"Saved comparison to {result_path}")
+    print(f"Saved results to {result_path}")
 
 
 if __name__ == "__main__":
