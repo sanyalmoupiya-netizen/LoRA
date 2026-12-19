@@ -1,18 +1,19 @@
 # LoRA: Low-Rank Adaptation for GPT-2
 
-A hands-on PyTorch and Hugging Face PEFT study of **parameter-efficient fine-tuning (PEFT)**. This repository includes a readable LoRA layer, a GPT-2 experiment comparing full fine-tuning with LoRA, and a rank ablation on WikiText-2.
+[![Tests](https://github.com/sanyalmoupiya-netizen/LoRA/actions/workflows/tests.yml/badge.svg)](https://github.com/sanyalmoupiya-netizen/LoRA/actions/workflows/tests.yml)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sanyalmoupiya-netizen/LoRA/blob/main/lora-reproduction.ipynb)
 
-**Research paper:** Edward J. Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685), ICLR 2022.
+A compact, experiment-driven study of **Low-Rank Adaptation (LoRA)** for parameter-efficient fine-tuning. The repository combines a minimal PyTorch implementation, unit tests, a GPT-2 fine-tuning comparison, a LoRA rank ablation, recorded metrics, and an executable Google Colab notebook.
 
-> **Scope:** This is a small-scale experimental study inspired by the paper. It is not an exact reproduction of the paper's full GPT-2 experiments, which used task-specific datasets such as E2E, WebNLG and DART. Our experiments use GPT-2 and a limited WikiText-2 setup.
+**Reference paper:** Edward J. Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685), ICLR 2022.
 
-## Key results
+> **Scope and reproducibility note:** This is a small-scale, reproduction-inspired study, not an exact reproduction of every experiment in the paper. The experiments here use GPT-2 and a limited WikiText-2 setup; the original paper evaluates additional models and task-specific datasets. The committed metrics are single-run observations, not multi-seed averages.
 
-The experiment compares full fine-tuning against LoRA at rank 8, then evaluates LoRA ranks 2, 4, 8 and 16. All reported values below are from the runs recorded in this repository.
+## Results at a glance
 
 ### Full fine-tuning vs. LoRA (rank 8)
 
-| Metric | Full fine-tuning | LoRA (r=8) |
+| Metric | Full fine-tuning | LoRA (r = 8) |
 |---|---:|---:|
 | Trainable parameters | 124,439,808 | 294,912 |
 | Trainable fraction | 100% | 0.2364% |
@@ -21,7 +22,7 @@ The experiment compares full fine-tuning against LoRA at rank 8, then evaluates 
 | Evaluation loss | **3.3635** | 3.7889 |
 | Perplexity | **28.89** | 44.21 |
 
-In this run, LoRA used **99.76% fewer trainable parameters**, reduced measured peak CUDA memory by **57.8%**, and completed training **27.7% faster**. Full fine-tuning achieved lower evaluation loss and perplexity, so this run shows an efficiency–quality trade-off rather than equal model quality.
+In this recorded run, rank-8 LoRA used **99.76% fewer trainable parameters**, reduced measured peak CUDA memory by approximately **57.8%**, and completed the measured training phase approximately **27.7% faster**. Full fine-tuning achieved better evaluation loss and perplexity. This is an efficiency–quality trade-off in this setup, not evidence that LoRA always has worse quality.
 
 ### LoRA rank ablation
 
@@ -32,124 +33,153 @@ In this run, LoRA used **99.76% fewer trainable parameters**, reduced measured p
 | 8 | 294,912 | 0.2364% | 20.40 s | 1,072.85 MB | 3.7889 | 44.21 |
 | 16 | 589,824 | 0.4717% | 20.49 s | 1,077.95 MB | **3.7480** | **42.43** |
 
-**Observation:** Within these four runs, evaluation loss decreases as rank increases, while the number of trainable parameters grows linearly. Rank 16 is the best-performing tested LoRA configuration by evaluation loss, but it still does not match the full fine-tuning baseline. The measured memory differences between LoRA ranks are small.
+For the four tested ranks, evaluation loss decreased as rank increased, while trainable parameter count doubled with each rank doubling. Rank 16 performed best among the tested LoRA configurations, but did not match the full fine-tuning baseline. The rank measurements are from one run each; small timing differences should not be over-interpreted.
 
-These are single-run measurements on one Colab runtime, not multi-seed averages. Runtime and memory can vary with the assigned GPU, software versions and environment load. Treat small timing differences as indicative, not statistically significant.
+### Rank-ablation plots
 
-Machine-readable results:
-- [Full fine-tuning vs. LoRA results](results/comparison.json)
-- [LoRA rank ablation results](results/rank_ablation.json)
-- [Experimental report and limitations](REPORT.md)
+![LoRA rank versus evaluation loss](results/rank_vs_loss.svg)
 
-## Method
+![LoRA rank versus trainable parameters](results/rank_vs_parameters.svg)
 
-For a pretrained weight matrix (W_0 \in \mathbb{R}^{d\times k}), LoRA freezes (W_0) and learns a low-rank update:
+![LoRA rank versus peak CUDA memory](results/rank_vs_memory.svg)
+
+Machine-readable results are available in [results/comparison.json](results/comparison.json) and [results/rank_ablation.json](results/rank_ablation.json). See the [experimental report](REPORT.md) for the setup, interpretation, and limitations.
+
+## How LoRA works
+
+For a pretrained weight matrix \(W_0 \in \mathbb{R}^{d \times k}\), LoRA freezes the original weights and learns a low-rank update:
 
 \[
 W = W_0 + \Delta W = W_0 + BA
 \]
 
-where (A \in \mathbb{R}^{r\times k}), (B \in \mathbb{R}^{d\times r}), and (r \ll \min(d,k)).
+where \(A \in \mathbb{R}^{r \times k}\), \(B \in \mathbb{R}^{d \times r}\), and \(r \ll \min(d,k)\).
 
-For an input (x), the adapted layer computes:
+For an input \(x\), the adapted layer computes:
 
 \[
 h = W_0x + \frac{\alpha}{r}BAx
 \]
 
-The base weights remain frozen. The trainable parameter count for this adapted matrix is (r(k+d)), rather than (dk) for a full update. In the educational implementation, A is initialized with Kaiming uniform initialization and B is initialized to zero, so the adapter initially contributes zero to the output.
+The trainable parameter count for this adapted matrix is \(r(k+d)\), rather than \(dk\) for a full weight update. In the educational implementation, \(A\) is initialized with Kaiming uniform initialization and \(B\) is initialized to zero, so the adapter initially contributes zero to the output.
 
 ## Repository structure
 
-```text
+~~~text
 .
+├── .github/
+│   └── workflows/
+│       └── tests.yml              # Run unit tests on pushes and pull requests
+├── lora-reproduction.ipynb        # End-to-end Google Colab experiment notebook
 ├── src/
-│   └── lora.py                 # Readable LoRALinear implementation
+│   └── lora.py                    # Minimal LoRALinear implementation
 ├── scripts/
-│   └── train_compare.py        # Full fine-tuning / PEFT LoRA experiment
+│   └── train_compare.py           # Full fine-tuning and PEFT LoRA experiments
 ├── tests/
-│   └── test_lora.py            # Unit tests for initialization and gradients
+│   └── test_lora.py               # Unit tests
 ├── results/
-│   ├── comparison.json         # Full fine-tuning vs. rank-8 LoRA
-│   └── rank_ablation.json      # LoRA ranks 2, 4, 8 and 16
-├── README.md
-├── REPORT.md
-└── requirements.txt
-```
+│   ├── comparison.json            # Full fine-tuning vs. rank-8 LoRA
+│   ├── rank_ablation.json         # LoRA ranks 2, 4, 8, and 16
+│   ├── rank_vs_loss.svg
+│   ├── rank_vs_parameters.svg
+│   └── rank_vs_memory.svg
+├── REPORT.md                      # Detailed experimental report
+├── requirements.txt
+└── README.md
+~~~
 
-## Run the experiments
+## Run the project
 
-Python 3.10+ is recommended. A CUDA-capable GPU is recommended for memory measurements and faster training.
+Python 3.10+ is recommended. A CUDA-capable GPU is recommended for reproducing the recorded memory and timing measurements. The notebook is configured for Google Colab and can be opened using the badge at the top of this page.
 
-### 1. Install
+### 1. Clone and install
 
-```bash
+~~~bash
+git clone https://github.com/sanyalmoupiya-netizen/LoRA.git
+cd LoRA
+
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+# Windows:
+.venv\Scripts\activate
+# Linux/macOS:
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
+~~~
 
-### 2. Run tests
+### 2. Run the tests
 
-```bash
+~~~bash
 python -m pytest -q
-```
+~~~
 
-### 3. Full fine-tuning vs. LoRA
+### 3. Compare full fine-tuning with LoRA
 
-```bash
+~~~bash
 python scripts/train_compare.py \
   --model-name gpt2 \
   --limit-samples 1000 \
   --epochs 1 \
   --rank 8 \
   --result-file comparison.json
-```
+~~~
 
-### 4. Run LoRA rank ablations
+The result is written to outputs/comparison.json.
 
-The `--only-lora` option avoids repeating the full fine-tuning baseline. Each run writes to a separate JSON file.
+### 4. Run the rank ablation
 
-```bash
+The --only-lora option skips the full fine-tuning baseline for each rank. Each run writes a separate JSON file:
+
+~~~bash
 python scripts/train_compare.py --only-lora --rank 2  --result-file rank_2.json
 python scripts/train_compare.py --only-lora --rank 4  --result-file rank_4.json
 python scripts/train_compare.py --only-lora --rank 8  --result-file rank_8.json
 python scripts/train_compare.py --only-lora --rank 16 --result-file rank_16.json
-```
+~~~
 
-The script uses:
-- Base model: `gpt2`
-- Dataset: `Salesforce/wikitext`, configuration `wikitext-2-raw-v1`
-- Sequence/block size: 128 tokens
-- Training subset: up to 1,000 grouped training examples
-- Validation subset: up to 100 grouped validation examples
-- Epochs: 1
-- Per-device batch size: 2
-- Gradient accumulation: 4 steps
-- Learning rate: 5e-5
-- Weight decay: 0.01
-- LoRA target module: GPT-2 `c_attn` projection
-- LoRA dropout: 0.05
-- LoRA alpha: (2r), so (alpha/r=2)
-- Random seed: 42
+These files are written under outputs/. The committed results/ directory contains the measurements used in this repository's report and plots.
 
-The script records trainable/total parameter counts, trainable fraction, wall-clock training time, peak allocated CUDA memory when CUDA is available, evaluation loss and perplexity.
+## Experimental configuration
+
+| Setting | Value |
+|---|---|
+| Base model | GPT-2 (gpt2) |
+| Dataset | WikiText-2 raw (Salesforce/wikitext, wikitext-2-raw-v1) |
+| Training subset | Up to 1,000 grouped examples |
+| Validation subset | Up to 100 grouped examples |
+| Block size | 128 tokens |
+| Epochs | 1 |
+| Per-device batch size | 2 |
+| Gradient accumulation | 4 steps |
+| Learning rate | 5e-5 |
+| Weight decay | 0.01 |
+| LoRA target module | GPT-2 c_attn projection |
+| LoRA dropout | 0.05 |
+| LoRA alpha | \(2r\), so \(\alpha/r = 2\) |
+| Random seed | 42 |
+| Recorded Colab GPU | Tesla T4 |
+
+The training script records trainable and total parameter counts, trainable fraction, training time, peak allocated CUDA memory (when CUDA is available), evaluation loss, and perplexity.
 
 ## Implementation notes
 
-- `src/lora.py` implements LoRA around a standard `torch.nn.Linear` layer without relying on PEFT for the core mathematics.
-- `scripts/train_compare.py` uses Hugging Face PEFT to inject LoRA into GPT-2's fused attention projection (`c_attn`). GPT-2 uses a Conv1D-style projection, which PEFT supports.
-- The two implementations serve different purposes: one makes the low-rank operation easy to inspect; the other runs a practical pretrained-model experiment.
-- The training script supports `--only-lora` and `--result-file` so rank sweeps do not needlessly repeat full fine-tuning or overwrite prior rank outputs.
+- src/lora.py implements LoRALinear around a standard torch.nn.Linear layer, exposing the low-rank computation directly.
+- scripts/train_compare.py uses Hugging Face PEFT to adapt GPT-2's fused attention projection, c_attn.
+- These are complementary implementations: the first is designed to make the core mathematics inspectable; the second runs a pretrained-model experiment.
+- The unit tests check zero-initialized adapter equivalence, frozen base weights, trainable adapter weights, and gradient flow.
+- GitHub Actions runs the test suite on pushes and pull requests.
 
-## Limitations and next experiments
+## Limitations and next steps
 
-1. The WikiText-2 setup is a compact language-modeling experiment, not the original paper's task-specific GPT-2 evaluation.
-2. Each configuration was run once. Repeat with at least three seeds and report mean ± standard deviation before making strong claims.
-3. The subset and one-epoch budget are intentionally small; longer training and larger subsets may change the quality comparison.
-4. This implementation targets GPT-2's attention projection only. It does not sweep every possible target-module configuration.
-5. The current results do not establish that a particular rank is universally optimal. Rank 16 is only the best among the four tested values in this setup.
+1. The experiment uses a small WikiText-2 subset and a one-epoch budget; it is not the original paper's full evaluation protocol.
+2. Each configuration was run once. At least three seeds and mean ± standard deviation are needed for stronger comparisons.
+3. The full fine-tuning and LoRA results reflect this particular data budget, optimizer setup, target-module choice, and runtime.
+4. Only GPT-2's c_attn projection is adapted in the PEFT experiment.
+5. Rank 16 is only the best of the four ranks tested here; it is not a universal optimum.
+6. Runtime and memory measurements depend on hardware and software versions.
+
+Useful follow-up experiments include multi-seed runs, longer training budgets, separate learning-rate tuning, and comparisons across target modules.
 
 ## References
 
@@ -160,19 +190,11 @@ The script records trainable/total parameter counts, trainable fraction, wall-cl
 
 ## Citation
 
-```bibtex
+~~~bibtex
 @inproceedings{hu2022lora,
   title={LoRA: Low-Rank Adaptation of Large Language Models},
   author={Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
   booktitle={International Conference on Learning Representations},
   year={2022}
 }
-```
-
-## Rank-ablation visualizations
-
-![LoRA rank vs evaluation loss](results/rank_vs_loss.svg)
-
-![LoRA rank vs trainable parameters](results/rank_vs_parameters.svg)
-
-![LoRA rank vs peak CUDA memory](results/rank_vs_memory.svg)
+~~~
