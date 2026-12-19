@@ -47,7 +47,7 @@ The GPT-2 experiment uses Hugging Face PEFT and targets the fused attention proj
 | LoRA alpha | (2r), hence alpha/r = 2 |
 | LoRA ranks | 2, 4, 8, 16 |
 
-The reported measurements are from a single Colab runtime. The exact GPU model was not included in the captured results and is therefore not inferred here.
+The reported measurements are from a single Colab runtime. The committed Colab notebook records a Tesla T4 GPU for the run. Results are still single-run measurements and may vary across environments.
 
 ## 4. Full fine-tuning vs. LoRA
 
