@@ -1,0 +1,54 @@
+[
+  {
+    "experiment": "lora",
+    "model": "gpt2",
+    "method": "LoRA",
+    "rank": 2,
+    "trainable_parameters": 73728,
+    "total_parameters": 124513536,
+    "trainable_fraction": 0.0005921283931732531,
+    "training_seconds": 20.75863247999996,
+    "peak_cuda_memory_mb": 1069.02734375,
+    "eval_loss": 3.8303475379943848,
+    "eval_perplexity": 46.07854949846884
+  },
+  {
+    "experiment": "lora",
+    "model": "gpt2",
+    "method": "LoRA",
+    "rank": 4,
+    "trainable_parameters": 147456,
+    "total_parameters": 124587264,
+    "trainable_fraction": 0.0011835559692522021,
+    "training_seconds": 20.971363954000026,
+    "peak_cuda_memory_mb": 1070.3017578125,
+    "eval_loss": 3.818000555038452,
+    "eval_perplexity": 45.51311631337108
+  },
+  {
+    "experiment": "lora",
+    "model": "gpt2",
+    "method": "LoRA",
+    "rank": 8,
+    "trainable_parameters": 294912,
+    "total_parameters": 124734720,
+    "trainable_fraction": 0.0023643136409814366,
+    "training_seconds": 20.400586466999926,
+    "peak_cuda_memory_mb": 1072.8505859375,
+    "eval_loss": 3.788928270339966,
+    "eval_perplexity": 44.208994786633255
+  },
+  {
+    "experiment": "lora",
+    "model": "gpt2",
+    "method": "LoRA",
+    "rank": 16,
+    "trainable_parameters": 589824,
+    "total_parameters": 125029632,
+    "trainable_fraction": 0.004717473694555863,
+    "training_seconds": 20.487504574000013,
+    "peak_cuda_memory_mb": 1077.9482421875,
+    "eval_loss": 3.747950553894043,
+    "eval_perplexity": 42.43402657231144
+  }
+]
