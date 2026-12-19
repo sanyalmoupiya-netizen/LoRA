@@ -1,0 +1,28 @@
+[
+  {
+    "experiment": "full_finetuning",
+    "model": "gpt2",
+    "method": "full_finetuning",
+    "rank": null,
+    "trainable_parameters": 124439808,
+    "total_parameters": 124439808,
+    "trainable_fraction": 1,
+    "training_seconds": 28.24578082100004,
+    "peak_cuda_memory_mb": 2544.205078125,
+    "eval_loss": 3.3635241985321045,
+    "eval_perplexity": 28.89082869420402
+  },
+  {
+    "experiment": "lora",
+    "model": "gpt2",
+    "method": "LoRA",
+    "rank": 8,
+    "trainable_parameters": 294912,
+    "total_parameters": 124734720,
+    "trainable_fraction": 0.0023643136409814366,
+    "training_seconds": 20.400586466999926,
+    "peak_cuda_memory_mb": 1072.8505859375,
+    "eval_loss": 3.788928270339966,
+    "eval_perplexity": 44.208994786633255
+  }
+]
